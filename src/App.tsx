@@ -1,6 +1,4 @@
-import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { Loader2 } from 'lucide-react';
 import { AuthProvider } from './contexts/AuthContext';
 import { isSupabaseConfigured } from './lib/supabase';
 import { Layout } from './components/Layout';
@@ -15,18 +13,10 @@ import MyAppointments from './pages/MyAppointments';
 import Login from './pages/Login';
 import AuthCallback from './pages/AuthCallback';
 
-const DashboardHome = lazy(() => import('./pages/dashboard/DashboardHome'));
-const QRGenerator = lazy(() => import('./pages/dashboard/QRGenerator'));
-const PrescriptionBuilder = lazy(() => import('./pages/dashboard/PrescriptionBuilder'));
-const Settings = lazy(() => import('./pages/dashboard/Settings'));
-
-function RouteLoader() {
-  return (
-    <div className="flex h-[50vh] items-center justify-center">
-      <Loader2 className="h-8 w-8 animate-spin text-teal-600" />
-    </div>
-  );
-}
+import DashboardHome from './pages/dashboard/DashboardHome';
+import QRGenerator from './pages/dashboard/QRGenerator';
+import PrescriptionBuilder from './pages/dashboard/PrescriptionBuilder';
+import Settings from './pages/dashboard/Settings';
 
 function SetupRequired() {
   return (
@@ -38,7 +28,7 @@ function SetupRequired() {
           <code className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-800">.env</code> and provide your project credentials:
         </p>
         <pre className="rounded-lg bg-slate-900 p-4 text-xs text-teal-300 overflow-x-auto">
-{`VITE_SUPABASE_URL=https://your-project.supabase.co
+          {`VITE_SUPABASE_URL=https://your-project.supabase.co
 VITE_SUPABASE_ANON_KEY=your-anon-key`}
         </pre>
         <p className="text-xs text-slate-500">
@@ -85,38 +75,10 @@ export default function App() {
               </ProtectedRoute>
             }
           >
-            <Route
-              index
-              element={
-                <Suspense fallback={<RouteLoader />}>
-                  <DashboardHome />
-                </Suspense>
-              }
-            />
-            <Route
-              path="qr"
-              element={
-                <Suspense fallback={<RouteLoader />}>
-                  <QRGenerator />
-                </Suspense>
-              }
-            />
-            <Route
-              path="prescribe/:appointmentId"
-              element={
-                <Suspense fallback={<RouteLoader />}>
-                  <PrescriptionBuilder />
-                </Suspense>
-              }
-            />
-            <Route
-              path="settings"
-              element={
-                <Suspense fallback={<RouteLoader />}>
-                  <Settings />
-                </Suspense>
-              }
-            />
+            <Route index element={<DashboardHome />} />
+            <Route path="qr" element={<QRGenerator />} />
+            <Route path="prescribe/:appointmentId" element={<PrescriptionBuilder />} />
+            <Route path="settings" element={<Settings />} />
           </Route>
 
           {/* Fallback */}

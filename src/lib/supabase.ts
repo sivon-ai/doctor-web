@@ -62,15 +62,17 @@ export function getUserDisplayName(
   return user?.name?.trim() || user?.full_name?.trim() || fallback;
 }
 
-/** Resolve doctor display name across `doctors.name` and joined `users.name` */
+/** Resolve doctor display name across `doctor_name`, `name`, and joined `user` */
 export function getDoctorDisplayName(
   doctor?: {
+    doctor_name?: string | null;
     name?: string | null;
     clinic_name?: string;
     user?: { name?: string | null; full_name?: string | null } | null;
   } | null
 ): string {
   const raw =
+    doctor?.doctor_name?.trim() ||
     doctor?.name?.trim() ||
     doctor?.user?.name?.trim() ||
     doctor?.user?.full_name?.trim();
@@ -78,6 +80,22 @@ export function getDoctorDisplayName(
     return /^dr\.?\s/i.test(raw) ? raw : `Dr. ${raw}`;
   }
   return doctor?.clinic_name?.trim() || 'Doctor';
+}
+
+/** Resolve full clinic address across Flutter (`address`) and web (`clinic_address`, `area`, `city`) */
+export function getDoctorAddress(
+  doctor?: {
+    clinic_address?: string | null;
+    address?: string | null;
+    area?: string | null;
+    city?: string | null;
+  } | null
+): string {
+  if (!doctor) return '';
+  const street = doctor.clinic_address?.trim() || doctor.address?.trim() || '';
+  const area = doctor.area?.trim() || '';
+  const city = doctor.city?.trim() || '';
+  return [street, area, city].filter(Boolean).join(', ');
 }
 
 /** Average consultation time in minutes (for wait estimates) */

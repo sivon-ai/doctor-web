@@ -30,19 +30,23 @@ export interface WorkingHours {
 export interface Doctor {
   id: string;
   user_id: string;
+  doctor_name?: string | null;
   name?: string | null;
   specialty: string;
-  bio: string | null;
+  bio?: string | null;
   clinic_name: string;
-  clinic_address: string;
-  city: string;
-  area: string | null;
+  address?: string | null;
+  clinic_address?: string | null;
+  city?: string | null;
+  area?: string | null;
   consultation_fee: number;
-  working_hours: WorkingHours;
-  is_accepting_queue: boolean;
-  is_verified: boolean;
+  experience_years?: number | null;
+  working_hours?: WorkingHours | null;
+  is_accepting_queue?: boolean | null;
+  is_verified?: boolean | null;
   current_token: number;
-  avatar_url: string | null;
+  email?: string | null;
+  avatar_url?: string | null;
   created_at: string;
   updated_at: string;
   // Joined fields

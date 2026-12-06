@@ -2,7 +2,7 @@ import { useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
 import { useActiveDoctor } from '../../hooks/useActiveDoctor';
-import { getDoctorDisplayName } from '../../lib/supabase';
+import { getDoctorDisplayName, getDoctorAddress } from '../../lib/supabase';
 import { Printer, Loader2, Activity, Copy, Check, MapPin, Download } from 'lucide-react';
 
 export default function QRGenerator() {
@@ -90,10 +90,12 @@ export default function QRGenerator() {
             <p className="text-base font-semibold text-teal-700 mt-1">
               {getDoctorDisplayName(doctor)} · {doctor.specialty}
             </p>
-            <p className="text-sm text-slate-500 mt-1 flex items-center justify-center gap-1">
-              <MapPin className="h-3.5 w-3.5" />
-              {doctor.clinic_address}, {doctor.city}
-            </p>
+            {getDoctorAddress(doctor) && (
+              <p className="text-sm text-slate-500 mt-1 flex items-center justify-center gap-1">
+                <MapPin className="h-3.5 w-3.5" />
+                {getDoctorAddress(doctor)}
+              </p>
+            )}
           </div>
 
           <div

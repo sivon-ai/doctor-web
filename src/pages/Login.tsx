@@ -8,7 +8,7 @@ import {
   PENDING_AUTH_MODE_KEY,
   PENDING_AUTH_REDIRECT_KEY,
 } from '../lib/supabase';
-import { Activity, Stethoscope, User, UserCheck, Loader2 } from 'lucide-react';
+import { Stethoscope, User, UserCheck, Loader2 } from 'lucide-react';
 import { clsx } from 'clsx';
 
 type SelectedRole = 'patient' | 'doctor';
@@ -109,34 +109,29 @@ export default function Login() {
     setError(null);
     setGuestLoading(true);
     const guestName = mode === 'signup' && fullName.trim() ? fullName.trim() : 'Guest Patient';
-    const { user: guestUser, error: err } = await signUpGuest(guestName);
+    const { user: guestUser, error: err, isAnonymousDisabled } = await signUpGuest(guestName);
     setGuestLoading(false);
-    if (err) {
-      setError(err);
+
+    // Allow exploring public verified clinics even if anonymous auth is toggled off in Supabase
+    if (guestUser || isAnonymousDisabled) {
+      navigate(safeRedirect ?? '/doctors', { replace: true });
       return;
     }
-    if (guestUser) {
-      navigate(safeRedirect ?? '/doctors', { replace: true });
+
+    if (err) {
+      setError(err);
     }
   };
 
   const isDoctor = role === 'doctor';
 
   return (
-    <div className="flex min-h-[85vh] items-center justify-center px-4 py-10">
-      <div className="w-full max-w-md space-y-6">
-        {/* Brand Header */}
-        <div className="text-center">
-          <div className="inline-flex items-center gap-2 text-teal-700 mb-2">
-            <Activity className="h-8 w-8" />
-            <span className="text-2xl font-bold tracking-tight">DocQueue</span>
-          </div>
-        </div>
-
-        <div className="card space-y-6">
+    <div className="flex min-h-[calc(100vh-4rem)] items-start sm:items-center justify-center px-4 py-6">
+      <div className="w-full max-w-md">
+        <div className="card p-5 sm:p-6 space-y-4">
           {/* 1. Unified Two-Card Role Selector */}
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2.5">
+            <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
               Select Account Type
             </p>
             <div className="grid grid-cols-2 gap-3">
@@ -144,7 +139,7 @@ export default function Login() {
                 type="button"
                 onClick={() => handleRoleSelect('patient')}
                 className={clsx(
-                  'flex flex-col items-center gap-2 rounded-xl border-2 p-3.5 text-center transition cursor-pointer',
+                  'flex items-center justify-center gap-2.5 rounded-xl border-2 p-3 text-left transition cursor-pointer',
                   role === 'patient'
                     ? 'border-teal-600 bg-teal-50/70 text-teal-900 shadow-xs'
                     : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
@@ -152,11 +147,11 @@ export default function Login() {
               >
                 <div
                   className={clsx(
-                    'flex h-10 w-10 items-center justify-center rounded-full',
+                    'flex h-8 w-8 shrink-0 items-center justify-center rounded-full',
                     role === 'patient' ? 'bg-teal-600 text-white' : 'bg-slate-100 text-slate-500'
                   )}
                 >
-                  <User className="h-5 w-5" />
+                  <User className="h-4 w-4" />
                 </div>
                 <span className="text-sm font-semibold">I am a Patient</span>
               </button>
@@ -165,7 +160,7 @@ export default function Login() {
                 type="button"
                 onClick={() => handleRoleSelect('doctor')}
                 className={clsx(
-                  'flex flex-col items-center gap-2 rounded-xl border-2 p-3.5 text-center transition cursor-pointer',
+                  'flex items-center justify-center gap-2.5 rounded-xl border-2 p-3 text-left transition cursor-pointer',
                   role === 'doctor'
                     ? 'border-teal-600 bg-teal-50/70 text-teal-900 shadow-xs'
                     : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
@@ -173,11 +168,11 @@ export default function Login() {
               >
                 <div
                   className={clsx(
-                    'flex h-10 w-10 items-center justify-center rounded-full',
+                    'flex h-8 w-8 shrink-0 items-center justify-center rounded-full',
                     role === 'doctor' ? 'bg-teal-600 text-white' : 'bg-slate-100 text-slate-500'
                   )}
                 >
-                  <Stethoscope className="h-5 w-5" />
+                  <Stethoscope className="h-4 w-4" />
                 </div>
                 <span className="text-sm font-semibold">I am a Doctor</span>
               </button>
@@ -185,11 +180,11 @@ export default function Login() {
           </div>
 
           {/* Dynamic Heading & Subtext */}
-          <div className="border-b border-slate-100 pb-4">
+          <div className="border-b border-slate-100 pb-3">
             <h1 className="text-xl font-bold text-slate-900">
               {isDoctor ? 'Doctor / Clinic Access' : 'Patient Access'}
             </h1>
-            <p className="text-sm text-slate-500 mt-1">
+            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
               {isDoctor
                 ? 'Manage your live clinic queue, print QR posters, and write digital prescriptions.'
                 : 'Book clinic tokens, track your live turn, and view your prescriptions.'}

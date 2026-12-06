@@ -37,16 +37,17 @@ export default function Doctors() {
   useEffect(() => {
     async function fetchDoctors() {
       setLoading(true);
-      const { data, error: err } = await supabase
-        .from('doctors')
-        .select('*, user:users!doctors_user_id_fkey(*)')
-        .eq('is_verified', true)
-        .order('is_accepting_queue', { ascending: false });
+      // Select * without hard-filtering optional extension columns or joining users
+      // so public browsing works across both Flutter and web-extended schemas.
+      const { data, error: err } = await supabase.from('doctors').select('*');
 
       if (err) {
         setError(err.message);
       } else if (data) {
-        setDoctors(data as Doctor[]);
+        const list = (data as Doctor[])
+          .filter((d) => d.is_verified !== false && Boolean(d.clinic_name || d.doctor_name || d.name))
+          .sort((a, b) => (b.is_accepting_queue === false ? 0 : 1) - (a.is_accepting_queue === false ? 0 : 1));
+        setDoctors(list);
       }
       setLoading(false);
     }
@@ -59,7 +60,7 @@ export default function Doctors() {
   );
 
   const cities = useMemo(
-    () => [...new Set(doctors.map((d) => d.city).filter(Boolean))].sort(),
+    () => [...new Set(doctors.map((d) => d.city).filter((c): c is string => Boolean(c)))].sort(),
     [doctors]
   );
 
@@ -91,13 +92,15 @@ export default function Doctors() {
         if (!d.clinic_name.toLowerCase().includes(cn)) return false;
       }
       if (filter.maxFee && d.consultation_fee > Number(filter.maxFee)) return false;
-      if (filter.onlyAvailable && !d.is_accepting_queue) return false;
+      if (filter.onlyAvailable && d.is_accepting_queue === false) return false;
       if (filter.search) {
         const q = filter.search.toLowerCase();
         const matches =
           d.clinic_name.toLowerCase().includes(q) ||
           d.specialty.toLowerCase().includes(q) ||
-          d.city.toLowerCase().includes(q) ||
+          (d.address ?? '').toLowerCase().includes(q) ||
+          (d.clinic_address ?? '').toLowerCase().includes(q) ||
+          (d.city ?? '').toLowerCase().includes(q) ||
           (d.area ?? '').toLowerCase().includes(q) ||
           getDoctorDisplayName(d).toLowerCase().includes(q);
         if (!matches) return false;

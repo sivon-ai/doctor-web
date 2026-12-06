@@ -28,8 +28,8 @@ export default function MyAppointments() {
         .from('appointments')
         .select(`
           *,
-          doctor:doctors!appointments_doctor_id_fkey(*, user:users!doctors_user_id_fkey(*)),
-          prescription:prescriptions!prescriptions_appointment_id_fkey(*)
+          doctor:doctors(*),
+          prescription:prescriptions(*)
         `)
         .eq('patient_id', user!.id)
         .order('created_at', { ascending: false });

@@ -19,7 +19,7 @@ export function useRealtimeToken(appointmentId: string | undefined) {
     const [docRes, aheadRes, totalRes] = await Promise.all([
       supabase
         .from('doctors')
-        .select('*, user:users!doctors_user_id_fkey(*)')
+        .select('*')
         .eq('id', myAppt.doctor_id)
         .single(),
       supabase

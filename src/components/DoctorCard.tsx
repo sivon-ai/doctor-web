@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import type { Doctor } from '../types';
-import { getDoctorDisplayName } from '../lib/supabase';
+import { getDoctorDisplayName, getDoctorAddress } from '../lib/supabase';
 import { MapPin, IndianRupee, Stethoscope, Users, BadgeCheck } from 'lucide-react';
 
 interface Props {
@@ -9,6 +9,8 @@ interface Props {
 
 export function DoctorCard({ doctor }: Props) {
   const displayName = getDoctorDisplayName(doctor);
+  const locationText = getDoctorAddress(doctor);
+  const isAccepting = doctor.is_accepting_queue !== false;
 
   return (
     <Link
@@ -27,13 +29,13 @@ export function DoctorCard({ doctor }: Props) {
                 <h3 className="font-semibold text-slate-900 group-hover:text-teal-700 transition truncate">
                   {displayName}
                 </h3>
-                {doctor.is_verified && (
+                {doctor.is_verified !== false && (
                   <BadgeCheck className="h-4 w-4 text-teal-600 shrink-0" aria-label="Verified Doctor" />
                 )}
               </div>
               <p className="text-sm text-teal-700 font-medium truncate">{doctor.specialty}</p>
             </div>
-            {doctor.is_accepting_queue ? (
+            {isAccepting ? (
               <span className="badge bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1.5 shrink-0">
                 <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
                 Live Queue
@@ -46,17 +48,19 @@ export function DoctorCard({ doctor }: Props) {
           <p className="mt-1.5 text-sm text-slate-600 font-medium truncate">{doctor.clinic_name}</p>
 
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
-            <span className="flex items-center gap-1">
-              <MapPin className="h-3.5 w-3.5 text-slate-400" />
-              {doctor.area ? `${doctor.area}, ` : ''}{doctor.city}
-            </span>
+            {locationText && (
+              <span className="flex items-center gap-1 truncate max-w-full">
+                <MapPin className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                <span className="truncate">{locationText}</span>
+              </span>
+            )}
             <span className="flex items-center gap-1 font-medium text-slate-700">
               <IndianRupee className="h-3.5 w-3.5 text-slate-400" />
               {doctor.consultation_fee}
             </span>
             <span className="flex items-center gap-1">
               <Users className="h-3.5 w-3.5 text-slate-400" />
-              Serving #{doctor.current_token}
+              Serving #{doctor.current_token ?? 0}
             </span>
           </div>
         </div>

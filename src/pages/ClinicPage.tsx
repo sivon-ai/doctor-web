@@ -1,6 +1,12 @@
 import { useEffect, useState, useMemo } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { supabase, AVG_CONSULT_MINUTES, getDoctorDisplayName, getUserDisplayName } from '../lib/supabase';
+import {
+  supabase,
+  AVG_CONSULT_MINUTES,
+  getDoctorDisplayName,
+  getDoctorAddress,
+  getUserDisplayName,
+} from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import type { Doctor, WorkingHours } from '../types';
 import { format, addDays } from 'date-fns';
@@ -58,7 +64,7 @@ export default function ClinicPage() {
       const [{ data: doc }, { count }] = await Promise.all([
         supabase
           .from('doctors')
-          .select('*, user:users!doctors_user_id_fkey(*)')
+          .select('*')
           .eq('id', doctorId)
           .maybeSingle(),
         supabase
@@ -106,7 +112,7 @@ export default function ClinicPage() {
         async () => {
           const { data: doc } = await supabase
             .from('doctors')
-            .select('*, user:users!doctors_user_id_fkey(*)')
+            .select('*')
             .eq('id', doctorId)
             .maybeSingle();
           if (doc) setDoctor(doc as Doctor);
@@ -230,10 +236,18 @@ export default function ClinicPage() {
     if (!guestName.trim()) return;
     setBooking(true);
     setBookingError(null);
-    const { user: guestUser, error: guestErr } = await signUpGuest(guestName.trim(), guestPhone.trim() || undefined);
+    const {
+      user: guestUser,
+      error: guestErr,
+      isAnonymousDisabled,
+    } = await signUpGuest(guestName.trim(), guestPhone.trim() || undefined);
     if (guestErr || !guestUser) {
       setBooking(false);
-      setBookingError(guestErr ?? 'Unable to create guest session.');
+      setBookingError(
+        isAnonymousDisabled
+          ? 'Guest token booking requires enabling "Allow anonymous sign-ins" in Supabase (Authentication → Settings), or please sign in with Phone OTP / Google.'
+          : (guestErr ?? 'Unable to create guest session.')
+      );
       return;
     }
     await handleBookToken(guestUser.id, getUserDisplayName(guestUser), guestUser.phone ?? undefined);
@@ -262,7 +276,9 @@ export default function ClinicPage() {
   const estimatedWait = waitingCount * AVG_CONSULT_MINUTES;
   const workingHours = doctor.working_hours ?? {};
   const hasWorkingHours = DAYS_ORDER.some((d) => Boolean(workingHours[d]));
-  const canBookCurrentMode = mode === 'walk_in' ? doctor.is_accepting_queue : availableSlots.length > 0;
+  const isAcceptingQueue = doctor.is_accepting_queue !== false;
+  const clinicFullAddress = getDoctorAddress(doctor);
+  const canBookCurrentMode = mode === 'walk_in' ? isAcceptingQueue : availableSlots.length > 0;
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-6 sm:py-8 sm:px-6 space-y-6">
@@ -278,9 +294,9 @@ export default function ClinicPage() {
                 <h1 className="text-xl font-bold text-slate-900">
                   {getDoctorDisplayName(doctor)}
                 </h1>
-                {doctor.is_verified && <BadgeCheck className="h-5 w-5 text-teal-600" />}
+                {doctor.is_verified !== false && <BadgeCheck className="h-5 w-5 text-teal-600" />}
               </div>
-              {doctor.is_accepting_queue ? (
+              {isAcceptingQueue ? (
                 <span className="badge bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1.5">
                   <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
                   Walk-In Queue Open
@@ -295,11 +311,12 @@ export default function ClinicPage() {
             {doctor.bio && <p className="text-sm text-slate-500 mt-2">{doctor.bio}</p>}
 
             <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-600">
-              <span className="flex items-center gap-1.5">
-                <MapPin className="h-4 w-4 text-slate-400 shrink-0" />
-                {doctor.clinic_address}
-                {doctor.area ? `, ${doctor.area}` : ''}, {doctor.city}
-              </span>
+              {clinicFullAddress && (
+                <span className="flex items-center gap-1.5">
+                  <MapPin className="h-4 w-4 text-slate-400 shrink-0" />
+                  {clinicFullAddress}
+                </span>
+              )}
               <span className="flex items-center gap-1 font-semibold text-slate-800">
                 <IndianRupee className="h-4 w-4 text-slate-400" />
                 ₹{doctor.consultation_fee} Consultation Fee
@@ -406,7 +423,7 @@ export default function ClinicPage() {
           </button>
         </div>
 
-        {mode === 'walk_in' && !doctor.is_accepting_queue ? (
+        {mode === 'walk_in' && !isAcceptingQueue ? (
           <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-center">
             <AlertCircle className="h-6 w-6 text-amber-500 mx-auto mb-2" />
             <p className="font-medium text-amber-900">Walk-in queue is currently paused</p>

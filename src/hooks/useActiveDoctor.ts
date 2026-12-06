@@ -27,7 +27,7 @@ export function useActiveDoctor() {
     if (user.role === 'doctor') {
       const { data } = await supabase
         .from('doctors')
-        .select('*, user:users!doctors_user_id_fkey(*)')
+        .select('*')
         .eq('user_id', user.id)
         .maybeSingle();
 
@@ -42,7 +42,7 @@ export function useActiveDoctor() {
     if (user.clinic_doctor_id) {
       const { data } = await supabase
         .from('doctors')
-        .select('*, user:users!doctors_user_id_fkey(*)')
+        .select('*')
         .eq('id', user.clinic_doctor_id)
         .maybeSingle();
 
@@ -55,7 +55,7 @@ export function useActiveDoctor() {
 
     const { data: list } = await supabase
       .from('doctors')
-      .select('*, user:users!doctors_user_id_fkey(*)')
+      .select('*')
       .order('clinic_name', { ascending: true });
 
     const all = (list as Doctor[]) ?? [];

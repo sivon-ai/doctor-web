@@ -32,8 +32,11 @@ interface AuthState {
   loading: boolean;
   sendOTP: (phone: string) => Promise<{ error: AuthError | null }>;
   verifyOTP: (phone: string, token: string) => Promise<{ error: AuthError | null }>;
-  signInWithGoogle: (redirectPath?: string) => Promise<{ error: AuthError | null }>;
-  signUpGuest: (name?: string, phone?: string) => Promise<{ user: User | null; error: string | null }>;
+  signInWithGoogle: (redirectPath?: string) => Promise<{ error: { message: string } | null }>;
+  signUpGuest: (
+    name?: string,
+    phone?: string
+  ) => Promise<{ user: User | null; error: string | null; isAnonymousDisabled?: boolean }>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
 }
@@ -293,15 +296,51 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } else {
       localStorage.removeItem(PENDING_AUTH_REDIRECT_KEY);
     }
-    const { error } = await supabase.auth.signInWithOAuth({
+    const { data, error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: `${window.location.origin}/auth/callback` },
+      options: {
+        redirectTo: `${window.location.origin}/auth/callback`,
+        skipBrowserRedirect: true,
+      },
     });
-    return { error };
+    if (error) {
+      return { error };
+    }
+    if (!data?.url) {
+      return { error: { message: 'Unable to start Google sign-in.' } };
+    }
+
+    try {
+      const res = await fetch(data.url, { redirect: 'manual' });
+      if (res.type !== 'opaqueredirect' && res.status >= 400) {
+        const payload = (await res.json().catch(() => null)) as
+          | { msg?: string; message?: string }
+          | null;
+        const msg =
+          payload?.msg ||
+          payload?.message ||
+          'Google sign-in is not configured properly in Supabase.';
+        return {
+          error: {
+            message: msg.includes('missing OAuth secret')
+              ? 'Google Web OAuth is missing the Client Secret in Supabase (Authentication → Providers → Google). Add your Google Web Client ID & Secret in Supabase Dashboard, or use Phone OTP.'
+              : msg,
+          },
+        };
+      }
+    } catch {
+      // Fall back to standard browser navigation if the preflight check is blocked
+    }
+
+    window.location.assign(data.url);
+    return { error: null };
   }, []);
 
   const signUpGuest = useCallback(
-    async (name?: string, phone?: string): Promise<{ user: User | null; error: string | null }> => {
+    async (
+      name?: string,
+      phone?: string
+    ): Promise<{ user: User | null; error: string | null; isAnonymousDisabled?: boolean }> => {
       const guestName = name?.trim() || 'Guest Patient';
       const { data, error } = await supabase.auth.signInAnonymously({
         options: {
@@ -310,11 +349,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
 
       if (error || !data.user) {
+        const rawMsg = error?.message ?? '';
+        const isAnonymousDisabled =
+          error?.code === 'anonymous_provider_disabled' ||
+          /anonymous.*disabled/i.test(rawMsg);
+
         return {
           user: null,
-          error:
-            error?.message ??
-            'Guest sign-in is currently unavailable. Please sign in with Phone OTP or Google.',
+          isAnonymousDisabled,
+          error: isAnonymousDisabled
+            ? 'Anonymous sign-ins are disabled in Supabase (Authentication → Settings → Allow anonymous sign-ins).'
+            : rawMsg || 'Guest sign-in is currently unavailable. Please sign in with Phone OTP or Google.',
         };
       }
 

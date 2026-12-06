@@ -1,5 +1,5 @@
 import type { Prescription } from '../types';
-import { getDoctorDisplayName } from '../lib/supabase';
+import { getDoctorDisplayName, getDoctorAddress } from '../lib/supabase';
 import { Pill, FileText, Sun, CloudSun, Moon, Activity } from 'lucide-react';
 
 interface Props {
@@ -51,9 +51,9 @@ export function PrescriptionView({ prescription, patientName, printable }: Props
           {prescription.doctor?.specialty && (
             <p className="text-teal-700">{prescription.doctor.specialty}</p>
           )}
-          {prescription.doctor?.clinic_address && (
+          {getDoctorAddress(prescription.doctor) && (
             <p className="text-xs text-slate-500 mt-0.5">
-              {prescription.doctor.clinic_address}, {prescription.doctor.city}
+              {getDoctorAddress(prescription.doctor)}
             </p>
           )}
         </div>
